@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
+  <title>学习中心管理（Drive 版）</title>
+  <script src="https://accounts.google.com/gsi/client" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
+  <style>
+    :root{
+      color-scheme:light dark;
+      --bg:#f3f6f5;--surface:#ffffff;--surface-2:#e8eeeb;--surface-3:#dce5e1;
+      --ink:#14211c;--muted:#52635b;--line:#cbd7d1;--accent:#087f5b;--accent-2:#056444;--accent-solid:#087f5b;--accent-solid-hover:#056444;
+      --accent-soft:#d8f3e8;--warn:#a86200;--warn-soft:#fff0c9;--danger:#b63535;--danger-soft:#ffe2df;
+      --blue:#1f5f99;--blue-soft:#dcecff;--shadow:0 18px 45px rgba(19,48,36,.10);
+      --font:"Aptos","Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#0d1512;--surface:#15211d;--surface-2:#1e2d27;--surface-3:#283a32;
+      --ink:#edf6f1;--muted:#a8bab1;--line:#34483f;--accent:#4bd1a0;--accent-2:#7de0bc;--accent-solid:#087f5b;--accent-solid-hover:#159a70;
+      --accent-soft:#173f31;--warn:#ffc361;--warn-soft:#483518;--danger:#ff8e88;--danger-soft:#4a2827;
+      --blue:#82bdf0;--blue-soft:#1a3852;--shadow:0 18px 45px rgba(0,0,0,.28);
+    }}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
+    button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}.hidden{display:none!important}
+    a{color:var(--accent-2)}
+    .btn{border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--accent-solid);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+    .btn:hover{background:var(--accent-solid-hover)}.btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+    .btn.ghost{background:transparent;color:var(--ink);border-color:transparent}.btn.danger{background:var(--danger);color:#fff}.btn.small{padding:7px 10px;min-height:34px;font-size:13px}
+    .icon{width:19px;height:19px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .setup-shell{min-height:100vh;padding:clamp(22px,5vw,72px) 18px;display:grid;place-items:center}
+    .setup-card{width:min(940px,100%);display:grid;grid-template-columns:.9fr 1.1fr;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:22px;overflow:hidden}
+    .setup-intro{padding:clamp(28px,5vw,54px);background:var(--accent-solid);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:38px}
+    .setup-intro .mark{width:64px;height:44px;border-radius:8px 14px 8px 14px;border:2px solid rgba(255,255,255,.9);display:grid;place-items:center;font-weight:800;letter-spacing:.08em}
+    .setup-intro h1{font-family:Georgia,"Noto Serif SC",serif;font-size:clamp(32px,5vw,56px);line-height:1.05;margin:16px 0 18px;max-width:9ch;font-weight:600}
+    .setup-intro p{font-size:17px;line-height:1.7;margin:0;color:rgba(255,255,255,.88)}
+    .scope-note{font-size:13px;line-height:1.55;border-top:1px solid rgba(255,255,255,.25);padding-top:18px;color:rgba(255,255,255,.78)}
+    .setup-steps{padding:clamp(26px,5vw,52px)}.setup-steps h2{font-size:24px;margin:0 0 8px}.setup-steps>p{color:var(--muted);line-height:1.6;margin:0 0 24px}
+    .steps{display:grid;gap:6px}.step{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.step:last-child{border-bottom:0}
+    .step b:first-child{width:27px;height:27px;border-radius:50%;background:var(--accent-soft);color:var(--accent-2);display:grid;place-items:center;font-size:13px}.step strong{display:block;margin:2px 0 5px}.step span{display:block;color:var(--muted);line-height:1.45;font-size:14px}
+    .code{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--surface-2);padding:6px 8px;border-radius:6px;display:inline-block;word-break:break-all;margin-top:6px}
+    .setup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.login-shell{min-height:100vh;display:grid;place-items:center;padding:24px}.login-card{width:min(500px,100%);background:var(--surface);padding:42px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);text-align:center}.login-card h1{font:600 clamp(28px,5vw,42px)/1.15 Georgia,"Noto Serif SC",serif;margin:0 0 12px}.login-card p{color:var(--muted);line-height:1.65}.login-card .btn{width:100%;margin-top:14px}.mini-note{font-size:12px;color:var(--muted);margin-top:18px}.error-detail{margin:18px 0 4px;padding:13px 14px;border-radius:9px;background:var(--danger-soft);color:var(--danger);text-align:left;font-size:13px;line-height:1.55;word-break:break-word}.loading-line{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;color:var(--muted);font-size:14px}.spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation:none;border-top-color:var(--line);background:var(--accent)}}
+    .app{min-height:100vh;display:grid;grid-template-columns:224px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;background:#0e2b22;color:#eaf7f1;padding:20px 13px;display:flex;flex-direction:column;z-index:8}.side-status{padding:8px 11px 18px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:12px}.side-status b{display:block;font-size:15px}.side-status span{display:flex;align-items:center;gap:7px;color:#add1c2;font-size:12px;margin-top:5px}.dot{width:7px;height:7px;background:#54d7a6;border-radius:50%}
+    .nav{display:grid;gap:3px}.nav button{border:0;background:transparent;color:#bad3c8;border-radius:9px;padding:10px 12px;text-align:left;display:flex;align-items:center;gap:11px;font-weight:650}.nav button:hover,.nav button.active{background:rgba(255,255,255,.11);color:#fff}.side-bottom{margin-top:auto;display:grid;gap:6px}.side-bottom button{width:100%;color:#d8eee5;border-color:rgba(255,255,255,.14);background:transparent}.preview-tag{background:#f5b942;color:#2a210f;padding:7px 10px;border-radius:7px;font-size:12px;line-height:1.4;margin-bottom:6px}
+    .main{min-width:0;padding:24px clamp(18px,3vw,42px) 46px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.topbar h1{font:600 clamp(25px,3.4vw,38px)/1.2 Georgia,"Noto Serif SC",serif;margin:0}.top-actions{display:flex;align-items:center;gap:9px}.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.sync .dot{background:var(--accent)}
+    .language-picker{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:700}.language-picker svg{width:17px;height:17px}.language-picker select{appearance:none;border:0;background:transparent;color:inherit;font:inherit;padding:6px 17px 6px 0;cursor:pointer;outline:none}.language-picker:after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}.language-picker:focus-within{outline:2px solid var(--accent);outline-offset:2px}.mobile-language{display:none}
+    .view{display:none}.view.active{display:block}.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}.section-head h2{font-size:23px;margin:0 0 4px}.section-head p{color:var(--muted);margin:0;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}.metric{background:var(--surface);border-top:3px solid var(--accent);padding:18px;border-radius:6px 15px 6px 15px;box-shadow:0 5px 18px rgba(16,45,33,.06)}.metric:nth-child(2){border-color:var(--blue)}.metric:nth-child(3){border-color:var(--warn)}.metric:nth-child(4){border-color:var(--danger)}.metric span{font-size:13px;color:var(--muted)}.metric strong{font:600 31px/1.1 Georgia,serif;display:block;margin-top:9px}.metric small{font-size:12px;color:var(--muted)}
+    .dashboard-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:18px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:19px;min-width:0}.panel h3{font-size:17px;margin:0 0 15px}.empty{padding:34px 12px;text-align:center;color:var(--muted)}
+    .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick{border:1px solid var(--line);border-radius:9px;padding:16px;background:var(--surface);text-align:left}.quick strong{display:block;margin-bottom:5px}.quick span{font-size:12px;color:var(--muted)}
+    .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}.search{flex:1;min-width:200px;position:relative}.search input{width:100%;padding:10px 12px 10px 38px;border:1px solid var(--line);background:var(--surface);border-radius:10px}.search svg{position:absolute;left:12px;top:11px;color:var(--muted)}
+    .select,.input,.textarea{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:10px 11px;min-height:42px}.textarea{min-height:90px;resize:vertical}.student-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.student-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px;display:flex;flex-direction:column;gap:13px}.student-card:hover{border-color:var(--accent)}.student-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.avatar{width:43px;height:43px;border-radius:12px;background:var(--accent-soft);color:var(--accent-2);display:grid;place-items:center;font-weight:800}.student-name{flex:1;min-width:0}.student-name strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.student-name span{font-size:12px;color:var(--muted)}.tag{display:inline-flex;border-radius:999px;padding:4px 8px;background:var(--surface-2);color:var(--muted);font-size:11px;margin:2px 4px 2px 0}.tag.green{background:var(--accent-soft);color:var(--accent-2)}.card-actions{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:11px;margin-top:auto}.card-actions button{flex:1}
+    .table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--muted);font-weight:700;background:var(--surface-2)}td{font-size:14px}tr:last-child td{border-bottom:0}
+    .checkin-layout{display:grid;grid-template-columns:.75fr 1.25fr;gap:18px}.checkin-box{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:22px}.checkin-box h3{margin:0 0 8px}.checkin-box p{color:var(--muted);font-size:14px;line-height:1.55}.entry-row{display:flex;gap:8px;margin:17px 0}.entry-row input{flex:1;min-width:0;text-transform:uppercase}.camera{position:relative;aspect-ratio:4/3;background:#07100c;border-radius:11px;overflow:hidden;margin-top:13px}.camera video,.camera canvas{width:100%;height:100%;object-fit:cover}.camera .camera-note{position:absolute;inset:0;display:grid;place-items:center;color:#bcd5ca;text-align:center;padding:24px}.timer-list{display:grid;gap:10px}.timer-card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:15px;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px}.timer-card .who strong{display:block}.timer-card .who span{font-size:12px;color:var(--muted)}.timer{font:700 24px/1 ui-monospace,SFMono-Regular,Consolas,monospace;padding:9px 11px;border-radius:8px}.timer.green{background:var(--accent-soft);color:var(--accent-2)}.timer.yellow{background:var(--warn-soft);color:var(--warn)}.timer.red{background:var(--danger-soft);color:var(--danger)}.timer-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .library-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.book-list{display:grid;gap:9px}.book{display:grid;grid-template-columns:1fr auto;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.book:last-child{border-bottom:0}.book small{color:var(--muted)}
+    .report-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:18px}.report-controls label{display:grid;gap:6px;font-size:12px;color:var(--muted)}.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.absent-list{display:grid;gap:8px}.absent{padding:11px;border-radius:8px;background:var(--danger-soft);color:var(--danger);display:flex;justify-content:space-between}
+    .import-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.dropzone{border:1.5px dashed var(--line);border-radius:13px;padding:28px;text-align:center}.dropzone p{color:var(--muted);font-size:14px;line-height:1.55}.data-list{display:grid;gap:8px}.data-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:11px;background:var(--surface-2);border-radius:8px}.data-row span{font-size:13px;color:var(--muted)}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(4,16,11,.62);display:grid;place-items:center;padding:18px;z-index:40}.modal{width:min(680px,100%);max-height:min(88vh,900px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.modal-head{position:sticky;top:0;background:var(--surface);z-index:2;display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}.modal-head h2{margin:0;font-size:20px}.modal-body{padding:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:700;color:var(--muted)}.contact-block{grid-column:1/-1;background:var(--surface-2);padding:14px;border-radius:10px}.contact-block h4{margin:0 0 12px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:15px 20px;border-top:1px solid var(--line)}
+    .toast-stack{position:fixed;right:18px;bottom:18px;z-index:80;display:grid;gap:8px;max-width:min(360px,calc(100vw - 36px))}.toast{padding:12px 14px;background:var(--ink);color:var(--bg);border-radius:9px;box-shadow:var(--shadow);font-size:14px}.toast.error{background:var(--danger);color:#fff}.mobile-head{display:none}.mobile-nav{display:none}
+    .qr-view{text-align:center}.qr-view canvas{background:#fff;padding:12px;border-radius:10px;max-width:100%;height:auto}.qr-view .id{font:700 18px ui-monospace,monospace;margin:12px 0 4px}.qr-view p{color:var(--muted);font-size:13px}
+    @media(max-width:1000px){.student-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:1fr 1fr}.dashboard-grid,.checkin-layout{grid-template-columns:1fr}.library-grid,.report-grid{grid-template-columns:1fr}}
+    @media(max-width:760px){.setup-card{grid-template-columns:1fr}.setup-intro{padding:28px}.setup-intro h1{max-width:none}.app{display:block}.sidebar{display:none}.main{padding:14px 14px 88px}.mobile-head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 10px;margin-bottom:18px}.mobile-head .sync{font-size:11px}.mobile-language{display:inline-flex;grid-row:1/3;grid-column:2;padding-inline:8px}.mobile-language svg{display:none}.topbar{display:none}.mobile-nav{position:fixed;display:grid;grid-template-columns:repeat(5,1fr);left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px 5px calc(6px + env(safe-area-inset-bottom))}.mobile-nav button{border:0;background:transparent;color:var(--muted);display:grid;place-items:center;gap:3px;font-size:10px;padding:4px 2px}.mobile-nav button.active{color:var(--accent-2)}.mobile-nav .icon{width:20px;height:20px}.student-grid{grid-template-columns:1fr}.metrics{gap:9px}.metric{padding:14px}.metric strong{font-size:26px}.section-head{align-items:start;flex-direction:column}.section-head .actions{width:100%}.section-head .actions .btn{flex:1}.form-grid{grid-template-columns:1fr}.field.full,.contact-block{grid-column:1}.timer-card{grid-template-columns:1fr auto}.timer-card .btn{grid-column:1/-1}.timer-actions{grid-column:1/-1;justify-content:stretch}.timer-actions .btn{flex:1}.import-grid{grid-template-columns:1fr}.table-wrap{border:0;background:transparent}.responsive-table thead{display:none}.responsive-table,.responsive-table tbody,.responsive-table tr,.responsive-table td{display:block}.responsive-table tr{background:var(--surface);border:1px solid var(--line);border-radius:11px;margin-bottom:10px;padding:8px}.responsive-table td{border:0;padding:6px 8px;display:grid;grid-template-columns:90px 1fr;gap:8px}.responsive-table td:before{content:attr(data-label);font-size:11px;color:var(--muted);font-weight:700}.quick-grid{grid-template-columns:1fr}.login-card{padding:30px 22px}}
+    @media print{.sidebar,.mobile-nav,.mobile-head,.top-actions,.actions,.btn,.setup-shell{display:none!important}.app{display:block}.main{padding:0}.panel,.table-wrap,.student-card{box-shadow:none;break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <section id="setupScreen" class="setup-shell hidden" aria-labelledby="setupTitle">
+    <div class="setup-card">
+      <div class="setup-intro">
+        <div><div class="mark">ID</div><h1 id="setupTitle">先连接你的 Google Drive</h1><p>一次设置，之后在手机、平板、电脑上登录同一个 Google 账号，就能读取同一套学生与考勤资料。</p></div>
+        <div class="scope-note">此网页只申请 <strong>drive.appdata</strong> 权限：只能读写它自己在 Drive 隐藏应用资料区创建的文件，看不到你的普通文件。</div>
+      </div>
+      <div class="setup-steps">
+        <h2>Google Cloud 设置</h2><p>现在代码里的 OAuth Client ID 还是占位符。照下面做完，把 Client ID 发给我替换即可。</p>
+        <div class="steps">
+          <div class="step"><b>1</b><div><strong>建立 Google Cloud 项目</strong><span>打开 Google Cloud Console，建立新项目，例如「Learning Center Drive」。</span></div></div>
+          <div class="step"><b>2</b><div><strong>启用 Google Drive API</strong><span>「API 和服务」→「库」→ 搜索 Google Drive API → 启用。</span></div></div>
+          <div class="step"><b>3</b><div><strong>配置 OAuth 同意画面</strong><span>选择 External；填写应用名称与支持邮箱。如果应用处于 Testing，把自己的 Google 邮箱加入 Test users。只需添加 Drive API 的 <span class="code">…/auth/drive.appdata</span> scope。</span></div></div>
+          <div class="step"><b>4</b><div><strong>建立网页版 OAuth Client</strong><span>「凭据」→「建立凭据」→「OAuth 客户端 ID」→ 类型选 Web application。把网站来源（只到域名，不含路径）加入 Authorized JavaScript origins；GIS 弹窗流程不需要回调网址。</span></div></div>
+          <div class="step"><b>5</b><div><strong>复制 Client ID 给我</strong><span>格式通常以 <span class="code">.apps.googleusercontent.com</span> 结尾。不要发送 Client Secret；静态网页不需要它。</span></div></div>
+        </div>
+        <div class="setup-actions"><a class="btn" href="https://console.cloud.google.com/" target="_blank" rel="noopener">打开 Google Cloud Console</a><button class="btn secondary" id="previewBtn">先看 Demo 界面</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="loginScreen" class="login-shell hidden">
+    <div class="login-card"><h1>你的资料，跟着你的 Google 账号走</h1><p>登录后会从 Google Drive 的隐藏应用资料区载入学生、签到、排课、图书和员工记录。</p><div id="loginError" class="error-detail hidden" role="alert"></div><div id="loginLoading" class="loading-line hidden"><i class="spinner" aria-hidden="true"></i><span id="loginLoadingText">正在检查并载入 Drive 资料…</span></div><button class="btn" id="loginBtn" type="button">使用 Google 账号登录</button><button class="btn secondary hidden" id="retryBtn" type="button">重新载入 Drive</button><button class="btn secondary" id="tryAppBtn" type="button">先试用 APP</button><div class="mini-note" id="tryAppNote">试用模式会载入示范学生，让你测试签到、排课、图书馆、员工、报表和导出；更改只在当前页面保留。</div><div class="mini-note" id="loginFlowText">使用 Google Identity Services（GIS）弹窗授权；访问令牌会直接返回当前页面，不经过网址跳转。授权完成后会自动载入 Drive 资料。令牌只保存在页面内存，关闭页面不留存。</div></div>
+  </section>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="side-status"><b>学习中心工作台</b><span><i class="dot"></i><span id="accountLabel">Drive 已连接</span></span></div>
+      <div id="previewTag" class="preview-tag hidden">预览模式：更改只在当前页面保留</div>
+      <nav class="nav" id="desktopNav"></nav>
+      <div class="side-bottom"><button class="btn secondary small" id="syncBtn">立即同步</button><button class="btn secondary small" id="logoutBtn">退出登录</button></div>
+    </aside>
+    <main class="main">
+      <div class="mobile-head"><strong id="mobileTitle">总览</strong><span class="sync"><i class="dot"></i><span id="mobileSyncText">已同步</span></span><label class="language-picker mobile-language" aria-label="选择语言"><select id="mobileLanguageSelect" data-i18n-ignore><option value="zh">中文</option><option value="en">English</option><option value="fr">Français</option></select></label></div>
+      <header class="topbar"><div><h1 id="pageTitle">今日概览</h1><div class="sync"><i class="dot"></i><span id="syncText">等待连接</span></div></div><div class="top-actions"><label class="language-picker" aria-label="选择语言"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg><select id="languageSelect" data-i18n-ignore><option value="zh">中文</option><option value="en">English</option><option value="fr">Français</option></select></label><button class="btn secondary small" onclick="openImportView()">导入 / 导出</button><button class="btn small" onclick="openStudentModal()">新增学生</button></div></header>
+
+      <section class="view active" data-view="dashboard">
+        <div class="metrics"><div class="metric"><span>在读学生</span><strong id="metricStudents">0</strong><small>学生资料</small></div><div class="metric"><span>今日已签到</span><strong id="metricAttendance">0</strong><small>含已签退</small></div><div class="metric"><span>正在上课</span><strong id="metricActive">0</strong><small>实时计时</small></div><div class="metric"><span>逾期借阅</span><strong id="metricOverdue">0</strong><small>需要跟进</small></div></div>
+        <div class="dashboard-grid"><div class="panel"><h3>正在进行</h3><div id="dashboardActive"></div></div><div class="panel"><h3>快速开始</h3><div class="quick-grid"><button class="quick" onclick="switchView('checkin')"><strong>学生签到</strong><span>输入 Student ID 或扫码</span></button><button class="quick" onclick="switchView('schedules')"><strong>安排课程</strong><span>新增日期、时间与科目</span></button><button class="quick" onclick="switchView('library')"><strong>图书借还</strong><span>管理资料与借阅状态</span></button><button class="quick" onclick="switchView('reports')"><strong>今日考勤</strong><span>查看日报与缺勤名单</span></button></div></div></div>
+      </section>
+
+      <section class="view" data-view="students"><div class="section-head"><div><h2>学生管理</h2><p>学生资料、联系人、科目和个人二维码。</p></div><div class="actions"><button class="btn" onclick="openStudentModal()">新增学生</button></div></div><div class="toolbar"><div class="search"><svg class="icon"><use href="#i-search"></use></svg><input id="studentSearch" placeholder="搜索姓名、Student ID、电话"></div><select id="studentStatus" class="select"><option value="">全部状态</option><option value="在读">在读</option><option value="暂停">暂停</option><option value="结业">结业</option></select></div><div id="studentGrid" class="student-grid"></div></section>
+
+      <section class="view" data-view="checkin"><div class="section-head"><div><h2>签到与计时</h2><p>20 分钟前绿色，20–29 分钟黄色，30 分钟起红色。</p></div></div><div class="checkin-layout"><div class="checkin-box"><h3>学生签到</h3><p>输入 Student ID，或打开摄像头扫描学生二维码。</p><div class="entry-row"><input id="checkinId" class="input" placeholder="例如 DEMO001"><button class="btn" onclick="checkInByInput()">签到</button></div><button class="btn secondary" id="cameraBtn" onclick="toggleCamera()">打开扫码摄像头</button><div id="cameraBox" class="camera hidden"><video id="cameraVideo" playsinline muted></video><canvas id="cameraCanvas" class="hidden"></canvas><div id="cameraNote" class="camera-note">把学生二维码对准画面中央</div></div></div><div class="checkin-box"><h3>正在上课</h3><div id="activeTimers" class="timer-list"></div></div></div></section>
+
+      <section class="view" data-view="schedules"><div class="section-head"><div><h2>排课管理</h2><p>按日期安排学生、科目、教师与教室。</p></div><div class="actions"><button class="btn" onclick="openScheduleModal()">新增排课</button></div></div><div id="scheduleTable"></div></section>
+
+      <section class="view" data-view="library"><div class="section-head"><div><h2>图书馆借还</h2><p>管理馆藏、借出日期与归还状态。</p></div><div class="actions"><button class="btn secondary" onclick="openLoanModal()">办理借阅</button><button class="btn" onclick="openBookModal()">新增资料</button></div></div><div class="library-grid"><div class="panel"><h3>馆藏资料</h3><div id="bookList" class="book-list"></div></div><div class="panel"><h3>借阅记录</h3><div id="loanList" class="book-list"></div></div></div></section>
+
+      <section class="view" data-view="employees"><div class="section-head"><div><h2>员工与打卡</h2><p>员工档案，以及上班、下班时间记录。</p></div><div class="actions"><button class="btn" onclick="openEmployeeModal()">新增员工</button></div></div><div id="employeeTable"></div></section>
+
+      <section class="view" data-view="reports"><div class="section-head"><div><h2>考勤日报表</h2><p>按日期查看出勤、时长和应到未到名单。</p></div></div><div class="report-controls"><label>报表日期<input id="reportDate" type="date" class="input"></label><button class="btn secondary" onclick="renderReports()">更新报表</button></div><div class="report-grid"><div class="panel"><h3>出勤记录</h3><div id="reportAttendance"></div></div><div class="panel"><h3>缺勤名单</h3><div id="absentList" class="absent-list"></div></div></div></section>
+
+      <section class="view" data-view="import"><div class="section-head"><div><h2>导入与导出</h2><p>用 Excel 备份全部资料，或对单一资料表使用 CSV。</p></div></div><div class="import-grid"><div class="panel"><h3>Excel 工作簿</h3><div class="dropzone"><p>导出会建立包含 7 个资料表的 .xlsx 文件。导入时，同名资料表会覆盖当前内存资料并同步到 Drive。</p><div class="actions" style="justify-content:center"><button class="btn" onclick="exportExcel()">导出 Excel</button><label class="btn secondary">导入 Excel<input id="excelInput" type="file" accept=".xlsx,.xls" hidden></label></div></div></div><div class="panel"><h3>CSV 单表</h3><div id="datasetRows" class="data-list"></div><div class="dropzone" style="margin-top:12px"><select id="csvDataset" class="select"></select><label class="btn secondary" style="margin-top:10px">导入 CSV<input id="csvInput" type="file" accept=".csv,text/csv" hidden></label></div></div></div></section>
+    </main>
+    <nav class="mobile-nav" id="mobileNav"></nav>
+  </div>
+
+  <div id="modalRoot"></div><div id="toastStack" class="toast-stack"></div>
+  <svg width="0" height="0" style="position:absolute"><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"></path><path d="M4 6.5v13"></path></symbol><symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V4h8v3M3 12h18"></path></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></symbol></svg>
+  <script>
+  /* ================== CONFIG：只需要替换下面这个 Client ID ================== */
+  const CONFIG = Object.freeze({
+    GOOGLE_OAUTH_CLIENT_ID: '1098147537449-tglub5311q4alvg7u1cmi93jkj61tbim.apps.googleusercontent.com'
+  });
+  /* ======================================================================== */
+
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  const FILES = {
+    students:{file:'students.json',label:'学生',sheet:'students'},
+    attendance:{file:'attendance.json',label:'考勤',sheet:'attendance'},
+    schedules:{file:'schedules.json',label:'排课',sheet:'schedules'},
+    library:{file:'library.json',label:'图书资料',sheet:'library'},
+    loans:{file:'loans.json',label:'借阅',sheet:'loans'},
+    employees:{file:'employees.json',label:'员工',sheet:'employees'},
+    timerecords:{file:'timerecords.json',label:'员工打卡',sheet:'timerecords'}
+  };
+  const DEMO_STUDENTS = [
+    {id:'DEMO001',chineseName:'陈小宇',englishName:'Chen',grade:'4',className:'A',subjects:['Math','Reading'],status:'在读',enrollmentDate:'',notes:'',contacts:[{name:'陈美玲',relation:'母亲',phone:'514-555-0101',email:''}]},
+    {id:'DEMO002',chineseName:'李晓晴',englishName:'Lee',grade:'5',className:'A',subjects:['Math'],status:'在读',enrollmentDate:'',notes:'',contacts:[{name:'David Lee',relation:'父亲',phone:'514-555-0102',email:''}]},
+    {id:'DEMO003',chineseName:'王志远',englishName:'Wang',grade:'6',className:'B',subjects:['Reading'],status:'在读',enrollmentDate:'',notes:'',contacts:[{name:'王伟',relation:'父亲',phone:'514-555-0103',email:''},{name:'王丽娟',relation:'母亲',phone:'514-555-0104',email:''}]},
+    {id:'DEMO004',chineseName:'刘雨涵',englishName:'Liu',grade:'3',className:'A',subjects:['Math','Reading','Writing'],status:'在读',enrollmentDate:'',notes:'',contacts:[{name:'刘芳',relation:'母亲',phone:'514-555-0105',email:''}]},
+    {id:'DEMO005',chineseName:'张浩然',englishName:'Zhang',grade:'5',className:'B',subjects:['Math'],status:'在读',enrollmentDate:'',notes:'',contacts:[{name:'张建国',relation:'父亲',phone:'514-555-0106',email:''}]}
+  ];
+  const NAV = [
+    ['dashboard','总览','i-home'],['students','学生','i-users'],['checkin','签到','i-clock'],['schedules','排课','i-cal'],['library','图书馆','i-book'],['employees','员工','i-brief'],['reports','报表','i-chart'],['import','数据','i-chart']
+  ];
+  const TITLES = {dashboard:'今日概览',students:'学生管理',checkin:'签到与计时',schedules:'排课管理',library:'图书馆借还',employees:'员工与打卡',reports:'考勤日报表',import:'导入与导出'};
+  function emptyData(){return {students:[],attendance:[],schedules:[],library:[],loans:[],employees:[],timerecords:[]}}
+  const state = {token:null,preview:false,connecting:false,currentView:'dashboard',language:'zh',data:emptyData(),fileIds:{},saveTimers:{},cameraStream:null,cameraFrame:null};
+
+  const I18N_ROWS = [
+    ['选择语言','Select language','Choisir la langue'],
+    ['学习中心工作台','Learning Center Workspace','Espace du centre d’apprentissage'],
+    ['今日概览','Today’s overview','Aperçu du jour'],['总览','Overview','Aperçu'],['学生管理','Students','Élèves'],['学生','Students','Élèves'],['签到与计时','Check-in & timing','Présences et chronométrage'],['签到','Check-in','Présences'],['排课管理','Scheduling','Horaires'],['排课','Schedule','Horaires'],['图书馆借还','Library loans','Prêts de bibliothèque'],['图书馆','Library','Bibliothèque'],['员工与打卡','Staff & time clock','Personnel et pointage'],['员工','Staff','Personnel'],['考勤日报表','Daily attendance report','Rapport de présence quotidien'],['报表','Reports','Rapports'],['导入与导出','Import & export','Importer et exporter'],['导入 / 导出','Import / Export','Importer / Exporter'],['数据','Data','Données'],
+    ['新增学生','Add student','Ajouter un élève'],['在读学生','Active students','Élèves actifs'],['学生资料','Student records','Dossiers des élèves'],['今日已签到','Checked in today','Présents aujourd’hui'],['含已签退','Includes checked out','Inclut les départs'],['正在上课','In class now','En cours'],['实时计时','Live timing','Chronométrage en direct'],['逾期借阅','Overdue loans','Prêts en retard'],['需要跟进','Needs follow-up','Suivi requis'],['正在进行','In progress','En cours'],['快速开始','Quick start','Accès rapide'],['学生签到','Student check-in','Présence des élèves'],['输入 Student ID 或扫码','Enter Student ID or scan QR','Saisir l’identifiant ou scanner le code QR'],['安排课程','Schedule a class','Planifier un cours'],['新增日期、时间与科目','Add date, time and subject','Ajouter la date, l’heure et la matière'],['图书借还','Library loans','Prêts de bibliothèque'],['管理资料与借阅状态','Manage items and loan status','Gérer les documents et les prêts'],['今日考勤','Today’s attendance','Présences du jour'],['查看日报与缺勤名单','View the daily report and absences','Voir le rapport quotidien et les absences'],
+    ['学生资料、联系人、科目和个人二维码。','Student records, contacts, subjects and personal QR codes.','Dossiers, contacts, matières et codes QR personnels.'],['搜索姓名、Student ID、电话','Search name, Student ID or phone','Rechercher un nom, un identifiant ou un téléphone'],['全部状态','All statuses','Tous les statuts'],['在读','Active','Actif'],['暂停','Paused','En pause'],['结业','Completed','Terminé'],['没有找到学生','No students found','Aucun élève trouvé'],['二维码','QR code','Code QR'],['编辑','Edit','Modifier'],['删除','Delete','Supprimer'],['未填年级','Grade not set','Niveau non indiqué'],['未填科目','Subjects not set','Matières non indiquées'],
+    ['20 分钟前绿色，20–29 分钟黄色，30 分钟起红色。','Green before 20 minutes, yellow from 20–29, and red from 30 minutes.','Vert avant 20 minutes, jaune de 20 à 29 minutes et rouge dès 30 minutes.'],['输入 Student ID，或打开摄像头扫描学生二维码。','Enter a Student ID or open the camera to scan the student QR code.','Saisissez un identifiant ou ouvrez la caméra pour scanner le code QR de l’élève.'],['例如 DEMO001','e.g. DEMO001','p. ex. DEMO001'],['打开扫码摄像头','Open QR scanner','Ouvrir le scanner QR'],['关闭摄像头','Close camera','Fermer la caméra'],['把学生二维码对准画面中央','Center the student QR code in the frame','Placez le code QR de l’élève au centre'],['目前没有正在计时的学生','No students are currently being timed','Aucun élève n’est chronométré'],['课程：','Class: ','Cours : '],['未指定课程','Class not specified','Cours non précisé'],['调整时间','Adjust time','Ajuster l’heure'],['调整开始时间','Adjust start time','Ajuster l’heure de début'],['新的开始时间 *','New start time *','Nouvelle heure de début *'],['开始时间已更新','Start time updated','Heure de début mise à jour'],['开始时间不能晚于现在','Start time cannot be later than now','L’heure de début ne peut pas être ultérieure à maintenant'],['签退','Check out','Départ'],
+    ['按日期安排学生、科目、教师与教室。','Schedule students, subjects, teachers and rooms by date.','Planifiez les élèves, matières, enseignants et salles par date.'],['新增排课','Add class','Ajouter un cours'],['还没有排课记录','No classes scheduled yet','Aucun cours planifié'],['日期 / 时间','Date / time','Date / heure'],['课程','Class','Cours'],['教师 / 教室','Teacher / room','Enseignant / salle'],['状态','Status','Statut'],['操作','Actions','Actions'],['分钟','minutes','minutes'],['已安排','Scheduled','Planifié'],['已完成','Completed','Terminé'],['已取消','Cancelled','Annulé'],
+    ['管理馆藏、借出日期与归还状态。','Manage items, loan dates and return status.','Gérez les documents, dates de prêt et retours.'],['办理借阅','Create loan','Créer un prêt'],['新增资料','Add item','Ajouter un document'],['馆藏资料','Library items','Documents'],['借阅记录','Loan records','Prêts'],['还没有图书资料','No library items yet','Aucun document'],['还没有借阅记录','No loan records yet','Aucun prêt'],['可借','Available','Disponibles'],['借出','borrowed','emprunté'],['应还','Due','À rendre'],['已归还','Returned','Retourné'],['已逾期','Overdue','En retard'],['归还','Return','Retourner'],
+    ['员工档案，以及上班、下班时间记录。','Staff profiles and clock-in / clock-out records.','Dossiers du personnel et heures d’arrivée / départ.'],['新增员工','Add staff member','Ajouter un employé'],['还没有员工资料','No staff records yet','Aucun dossier du personnel'],['员工编号','Staff ID','Identifiant employé'],['职务','Role','Poste'],['联系方式','Contact','Coordonnées'],['今日打卡','Today’s time clock','Pointage du jour'],['上班','Clock in','Arrivée'],['下班','Clock out','Départ'],['上班中','Clocked in','Au travail'],['未打卡','Not clocked in','Non pointé'],
+    ['按日期查看出勤、时长和应到未到名单。','View attendance, duration and absences by date.','Consultez les présences, durées et absences par date.'],['报表日期','Report date','Date du rapport'],['更新报表','Update report','Actualiser le rapport'],['出勤记录','Attendance records','Présences'],['缺勤名单','Absences','Absences'],['当天没有签到记录','No check-ins for this date','Aucune présence à cette date'],['当天没有应到未到学生','No absent students for this date','Aucun élève absent à cette date'],['签退 / 时长','Check-out / duration','Départ / durée'],['进行中','In progress','En cours'],
+    ['用 Excel 备份全部资料，或对单一资料表使用 CSV。','Back up all data with Excel, or use CSV for a single dataset.','Sauvegardez toutes les données avec Excel, ou utilisez un CSV pour un seul jeu de données.'],['Excel 工作簿','Excel workbook','Classeur Excel'],['导出会建立包含 7 个资料表的 .xlsx 文件。导入时，同名资料表会覆盖当前内存资料并同步到 Drive。','Export creates an .xlsx file with 7 worksheets. On import, matching worksheets replace the current data and sync to Drive.','L’exportation crée un fichier .xlsx de 7 feuilles. À l’importation, les feuilles correspondantes remplacent les données actuelles et se synchronisent avec Drive.'],['导出 Excel','Export Excel','Exporter Excel'],['导入 Excel','Import Excel','Importer Excel'],['CSV 单表','Single CSV dataset','Jeu de données CSV'],['导入 CSV','Import CSV','Importer CSV'],['导出 CSV','Export CSV','Exporter CSV'],
+    ['Drive 已连接','Drive connected','Drive connecté'],['APP 试用','App trial','Essai de l’application'],['预览模式：更改只在当前页面保留','Trial mode: changes stay on this page only','Mode essai : les modifications restent sur cette page'],['立即同步','Sync now','Synchroniser'],['退出登录','Sign out','Se déconnecter'],['退出试用','Exit trial','Quitter l’essai'],['已同步','Synced','Synchronisé'],['等待连接','Waiting to connect','En attente de connexion'],['试用模式','Trial mode','Mode essai'],['预览模式 · 未保存','Trial mode · Not saved','Mode essai · Non enregistré'],['等待保存…','Waiting to save…','En attente d’enregistrement…'],['正在同步…','Syncing…','Synchronisation…'],['同步失败','Sync failed','Échec de synchronisation'],
+    ['先连接你的 Google Drive','Connect your Google Drive','Connectez votre Google Drive'],['你的资料，跟着你的 Google 账号走','Your data follows your Google account','Vos données suivent votre compte Google'],['使用 Google 账号登录','Sign in with Google','Se connecter avec Google'],['重新载入 Drive','Reload Drive','Recharger Drive'],['先试用 APP','Try the app first','Essayer l’application'],['正在检查并载入 Drive 资料…','Checking and loading Drive data…','Vérification et chargement des données Drive…'],['请在 Google 登录窗口完成授权…','Complete authorization in the Google window…','Terminez l’autorisation dans la fenêtre Google…'],
+    ['关闭','Close','Fermer'],['取消','Cancel','Annuler'],['保存','Save','Enregistrer'],['完成','Done','Terminé'],['确认删除','Confirm deletion','Confirmer la suppression'],['确认导入','Confirm import','Confirmer l’importation'],['姓名','Name','Nom'],['关系','Relationship','Lien'],['电话','Phone','Téléphone'],['年级','Grade','Niveau'],['班级','Class','Classe'],['科目（逗号分隔）','Subjects (comma-separated)','Matières (séparées par des virgules)'],['入学日期','Enrollment date','Date d’inscription'],['主要联系人','Primary contact','Contact principal'],['第二联系人（可选）','Second contact (optional)','Deuxième contact (facultatif)'],['备注','Notes','Notes'],['中文姓名 *','Chinese name *','Nom chinois *'],['英文姓名','English name','Nom anglais'],['学生 *','Student *','Élève *'],['请选择','Select','Sélectionner'],['日期 *','Date *','Date *'],['开始时间 *','Start time *','Heure de début *'],['时长（分钟）','Duration (minutes)','Durée (minutes)'],['科目 *','Subject *','Matière *'],['教师','Teacher','Enseignant'],['教室','Room','Salle'],['资料编号 *','Item ID *','Code du document *'],['书名 / 名称 *','Title / name *','Titre / nom *'],['作者 / 出版方','Author / publisher','Auteur / éditeur'],['类别','Category','Catégorie'],['数量','Quantity','Quantité'],['资料 *','Item *','Document *'],['借出日期','Loan date','Date du prêt'],['应还日期','Due date','Date de retour'],['员工编号 *','Staff ID *','Identifiant employé *'],['姓名 *','Name *','Nom *'],
+    ['教材','Textbook','Manuel'],['练习册','Workbook','Cahier d’exercices'],['读物','Reader','Livre'],['教具','Teaching aid','Matériel pédagogique'],['其他','Other','Autre'],['教师','Teacher','Enseignant'],['助教','Teaching assistant','Aide-enseignant'],['行政','Administration','Administration'],['主管','Manager','Responsable'],['在职','Active','En poste'],['休假','On leave','En congé'],['离职','Former','Parti'],
+    ['学生二维码','Student QR code','Code QR de l’élève'],['二维码内容为 Student ID，可用于本系统签到。','The QR code contains the Student ID and can be used to check in.','Le code QR contient l’identifiant de l’élève et sert au pointage.'],['下载 PNG','Download PNG','Télécharger le PNG'],['删除学生','Delete student','Supprimer l’élève'],['编辑学生','Edit student','Modifier l’élève'],['编辑排课','Edit class','Modifier le cours'],['编辑资料','Edit item','Modifier le document'],['编辑员工','Edit staff member','Modifier l’employé'],
+    ['条','records','éléments'],['未知错误','Unknown error','Erreur inconnue']
+  ];
+  const I18N_MAP = {en:{},fr:{}};
+  I18N_ROWS.forEach(row=>{I18N_MAP.en[row[0]]=row[1];I18N_MAP.fr[row[0]]=row[2]});
+  const I18N_KEYS = I18N_ROWS.map(row=>row[0]).sort((a,b)=>b.length-a.length);
+  function translateString(source,lang=state.language){
+    if(lang==='zh'||!source)return source;
+    let output=String(source);
+    I18N_KEYS.forEach(key=>{if(output.includes(key))output=output.split(key).join(I18N_MAP[lang][key])});
+    return output;
+  }
+  function translateElementAttributes(el){
+    if(!(el instanceof Element)||el.closest('[data-i18n-ignore]'))return;
+    if(!el._i18nAttrs)el._i18nAttrs={};
+    ['placeholder','aria-label','title'].forEach(attr=>{
+      if(el.hasAttribute(attr)&&el._i18nAttrs[attr]===undefined)el._i18nAttrs[attr]=el.getAttribute(attr);
+      if(el._i18nAttrs[attr]!==undefined)el.setAttribute(attr,translateString(el._i18nAttrs[attr]));
+    });
+  }
+  function translateNode(root=document.body){
+    if(!root)return;
+    if(root.nodeType===Node.TEXT_NODE){
+      const parent=root.parentElement;
+      if(!parent||parent.closest('script,style,[data-i18n-ignore]'))return;
+      if(root._i18nSource===undefined)root._i18nSource=root.nodeValue;
+      const next=translateString(root._i18nSource);
+      if(root.nodeValue!==next)root.nodeValue=next;
+      return;
+    }
+    if(root.nodeType!==Node.ELEMENT_NODE&&root.nodeType!==Node.DOCUMENT_NODE&&root.nodeType!==Node.DOCUMENT_FRAGMENT_NODE)return;
+    if(root.nodeType===Node.ELEMENT_NODE){if(root.matches('script,style,[data-i18n-ignore]'))return;translateElementAttributes(root)}
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    let node;while((node=walker.nextNode())){if(node.nodeType===Node.TEXT_NODE)translateNode(node);else translateElementAttributes(node)}
+  }
+  function setAppLanguage(lang){
+    state.language=['zh','en','fr'].includes(lang)?lang:'zh';
+    document.documentElement.lang=state.language==='zh'?'zh-Hans':state.language;
+    document.title=state.language==='en'?'Learning Center Management (Drive)':state.language==='fr'?'Gestion du centre d’apprentissage (Drive)':'学习中心管理（Drive 版）';
+    ['languageSelect','mobileLanguageSelect'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=state.language});
+    translateNode(document.body);
+    if(!document.getElementById('app').classList.contains('hidden'))renderAll();
+  }
+  const languageObserver=new MutationObserver(records=>records.forEach(record=>{
+    if(record.type==='characterData')translateNode(record.target);
+    record.addedNodes.forEach(node=>translateNode(node));
+  }));
+  let timerTicker = null;
+  let googleTokenClient = null;
+
+  function uid(){return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)}
+  function esc(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+  function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function localeCode(){return state.language==='en'?'en-CA':state.language==='fr'?'fr-CA':'zh-CN'}
+  function localDate(iso){if(!iso)return '—';return new Date(iso).toLocaleString(localeCode(),{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+  function minutesBetween(a,b){return Math.max(0,Math.floor((new Date(b)-new Date(a))/60000))}
+  function formatDuration(min){const h=Math.floor(min/60),m=min%60;if(state.language==='en')return h?`${h} hr ${m} min`:`${m} min`;if(state.language==='fr')return h?`${h} h ${m} min`:`${m} min`;return h?`${h}小时 ${m}分`:`${m} 分钟`}
+  function setSync(text,busy=false){document.getElementById('syncText').textContent=text;document.getElementById('mobileSyncText').textContent=text;document.querySelectorAll('.sync .dot').forEach(d=>d.style.background=busy?'var(--warn)':'var(--accent)')}
+  function toast(message,type=''){const el=document.createElement('div');el.className='toast '+type;el.textContent=message;document.getElementById('toastStack').appendChild(el);setTimeout(()=>el.remove(),3600)}
+  function showOnly(id){['setupScreen','loginScreen','app'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id))}
+  function isPlaceholder(){return !CONFIG.GOOGLE_OAUTH_CLIENT_ID || CONFIG.GOOGLE_OAUTH_CLIENT_ID==='YOUR_GOOGLE_OAUTH_CLIENT_ID'}
+  function setLoginLoading(active,message='正在检查并载入 Drive 资料…'){
+    document.getElementById('loginLoading').classList.toggle('hidden',!active);
+    document.getElementById('loginLoadingText').textContent=message;
+    document.getElementById('loginBtn').classList.toggle('hidden',active);
+    if(active)document.getElementById('retryBtn').classList.add('hidden');
+  }
+  function showLoginError(message,canRetry=true){
+    showOnly('loginScreen');setLoginLoading(false);
+    const box=document.getElementById('loginError');box.textContent=message;box.classList.remove('hidden');
+    document.getElementById('retryBtn').classList.toggle('hidden',!canRetry||!state.token);
+    document.getElementById('loginBtn').classList.toggle('hidden',!!state.token);
+  }
+  function clearLoginError(){document.getElementById('loginError').classList.add('hidden');document.getElementById('loginError').textContent=''}
+
+  function prepareOAuthLogin(){
+    const button=document.getElementById('loginBtn');
+    button.textContent='使用 Google 账号登录';
+    button.onclick=startGoogleOAuth;
+    document.getElementById('loginFlowText').textContent='使用 Google Identity Services（GIS）弹窗授权；访问令牌会直接返回当前页面，不经过网址跳转。授权完成后会自动载入 Drive 资料。令牌只保存在页面内存，关闭页面不留存。';
+  }
+  function initGoogleTokenClient(){
+    if(googleTokenClient)return true;
+    if(!window.google?.accounts?.oauth2)return false;
+    googleTokenClient=google.accounts.oauth2.initTokenClient({
+      client_id:CONFIG.GOOGLE_OAUTH_CLIENT_ID,
+      scope:DRIVE_SCOPE,
+      include_granted_scopes:true,
+      callback:async response=>{
+        if(response?.error){
+          const detail=response.error_description?'：'+response.error_description:'';
+          showLoginError(response.error==='access_denied'?'Google 授权已取消。':'Google 授权失败'+detail,false);
+          return;
+        }
+        if(!response?.access_token){showLoginError('Google 没有返回访问令牌，请重新登录。',false);return}
+        await connectWithToken(response.access_token);
+      },
+      error_callback:error=>{
+        const type=error?.type||'';
+        if(type==='popup_closed')showLoginError('Google 登录窗口已关闭，请重新登录。',false);
+        else if(type==='popup_failed_to_open')showLoginError('浏览器阻止了 Google 登录窗口。请允许此网站打开弹出式窗口，然后重试。',false);
+        else showLoginError('Google 登录窗口无法完成，请重新登录。',false);
+      }
+    });
+    return true;
+  }
+  function startGoogleOAuth(){
+    clearLoginError();
+    if(!initGoogleTokenClient()){
+      showLoginError('Google 登录组件尚未载入。请检查网络后刷新页面再试。',false);
+      return;
+    }
+    setLoginLoading(true,'请在 Google 登录窗口完成授权…');
+    googleTokenClient.requestAccessToken({prompt:'consent'});
+  }
+  async function connectWithToken(token){
+    if(state.connecting)return;
+    state.connecting=true;state.token=token;state.preview=false;clearLoginError();showOnly('loginScreen');setLoginLoading(true);
+    try{
+      await loadDriveData();
+      document.getElementById('previewTag').classList.add('hidden');document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('syncBtn').classList.remove('hidden');
+      showOnly('app');startApp();setSync('已同步');toast('已连接 Google Drive');
+    }catch(err){
+      console.error('Drive initialization failed',err);
+      const expired=err&&err.code==='AUTH_EXPIRED';
+      if(expired)state.token=null;
+      showLoginError((expired?'登录已过期。':'Drive 载入失败。')+(err&&err.message?' '+err.message:' 请稍后再试。'),!expired);
+    }finally{state.connecting=false}
+  }
+  function logout(){
+    stopCamera();const token=state.token;if(token)fetch('https://oauth2.googleapis.com/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token}),keepalive:true}).catch(()=>{});
+    state.token=null;state.connecting=false;state.data=emptyData();state.fileIds={};clearLoginError();setLoginLoading(false);document.getElementById('loginBtn').disabled=false;document.getElementById('loginBtn').textContent='使用 Google 账号登录';showOnly(isPlaceholder()?'setupScreen':'loginScreen')
+  }
+  function startPreview(){state.preview=true;state.token=null;state.data={students:JSON.parse(JSON.stringify(DEMO_STUDENTS)),attendance:[],schedules:[],library:[],loans:[],employees:[],timerecords:[]};showOnly('app');document.getElementById('previewTag').classList.remove('hidden');document.getElementById('logoutBtn').classList.remove('hidden');document.getElementById('logoutBtn').textContent='退出试用';document.getElementById('syncBtn').classList.add('hidden');document.getElementById('accountLabel').textContent='APP 试用';setSync('试用模式');startApp()}
+  function exitPreview(){stopCamera();state.preview=false;state.data=emptyData();document.getElementById('previewTag').classList.add('hidden');document.getElementById('logoutBtn').textContent='退出登录';document.getElementById('accountLabel').textContent='Drive 已连接';document.getElementById('syncBtn').classList.remove('hidden');clearLoginError();setLoginLoading(false);showOnly(isPlaceholder()?'setupScreen':'loginScreen')}
+
+  function xhrDriveRequest(url,request){
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();
+      xhr.open(request.method||'GET',url,true);
+      xhr.responseType='text';
+      Object.entries(request.headers||{}).forEach(([key,value])=>xhr.setRequestHeader(key,value));
+      xhr.onload=()=>resolve({
+        status:xhr.status,
+        ok:xhr.status>=200&&xhr.status<300,
+        text:async()=>xhr.responseText,
+        json:async()=>JSON.parse(xhr.responseText)
+      });
+      xhr.onerror=()=>reject(new TypeError('XHR network request failed'));
+      xhr.ontimeout=()=>reject(new TypeError('XHR network request timed out'));
+      xhr.timeout=20000;
+      xhr.send(request.body??null);
+    });
+  }
+  async function driveFetch(url,options={}){
+    if(!state.token){const err=new Error('请重新登录。');err.code='AUTH_EXPIRED';throw err}
+    const request=Object.assign({mode:'cors',credentials:'omit',cache:'no-store'},options,{headers:Object.assign({},options.headers||{},{Authorization:'Bearer '+state.token})});
+    const urls=[url];
+    if(url.startsWith('https://www.googleapis.com/'))urls.push(url.replace('https://www.googleapis.com/','https://content.googleapis.com/'));
+    let res,lastNetworkError;
+    for(const candidate of urls){
+      try{res=await fetch(candidate,request);break}catch(fetchError){
+        try{res=await xhrDriveRequest(candidate,request);break}catch(xhrError){lastNetworkError=xhrError||fetchError}
+      }
+    }
+    if(!res){const err=new Error('浏览器无法连接 Google Drive。请关闭广告拦截或网络过滤后，点「重新载入 Drive」。');err.cause=lastNetworkError;throw err}
+    if(res.status===401){const err=new Error('Google 登录已过期，请重新登录。');err.code='AUTH_EXPIRED';throw err}
+    if(!res.ok){let msg='Google Drive API 返回 HTTP '+res.status;try{const j=await res.json();msg=j.error?.message||msg}catch(e){}const err=new Error(msg);err.status=res.status;throw err}
+    return res;
+  }
+  async function readDriveJson(fileId,label){
+    const r=await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+    try{const value=await r.json();return Array.isArray(value)?value:[]}
+    catch(e){throw new Error(label+'资料文件内容损坏，无法读取。')}
+  }
+  async function loadDriveData(){
+    state.data=emptyData();state.fileIds={};
+    const fields=encodeURIComponent('files(id,name,modifiedTime)');
+    const listRes=await driveFetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=${fields}&pageSize=100`);
+    let listPayload;
+    try{listPayload=await listRes.json()}catch(e){throw new Error('Drive 文件清单格式无效。')}
+    const listed=Array.isArray(listPayload.files)?listPayload.files:[];
+    for(const [key,def] of Object.entries(FILES)){
+      const found=listed.filter(f=>f&&f.name===def.file&&f.id).sort((a,b)=>String(b.modifiedTime||'').localeCompare(String(a.modifiedTime||'')))[0];
+      if(found){state.fileIds[key]=found.id;state.data[key]=await readDriveJson(found.id,def.label)}
+      else{
+        state.data[key]=[];
+        try{await createDriveFile(key)}catch(err){throw new Error('首次建立「'+def.label+'」资料文件失败：'+err.message)}
+      }
+    }
+  }
+  async function createDriveFile(key){
+    const meta={name:FILES[key].file,parents:['appDataFolder'],mimeType:'application/json'};
+    const boundary='driveBoundary'+Math.random().toString(16).slice(2);
+    const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(state.data[key])}\r\n--${boundary}--`;
+    const res=await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+    const payload=await res.json();
+    if(!payload||!payload.id)throw new Error('Google Drive 未返回文件编号。');
+    state.fileIds[key]=payload.id;
+  }
+  function scheduleSave(key){
+    renderAll();
+    if(state.preview){setSync('预览模式 · 未保存');return}
+    setSync('等待保存…',true);clearTimeout(state.saveTimers[key]);state.saveTimers[key]=setTimeout(()=>saveDataset(key),750);
+  }
+  async function saveDataset(key,rethrow=false){
+    if(!state.token)return false;
+    setSync('正在同步…',true);
+    try{
+      if(!state.fileIds[key])await createDriveFile(key);else await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(state.fileIds[key])}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(state.data[key])});
+      setSync('已同步');return true;
+    }catch(err){
+      setSync('同步失败',true);toast('保存 '+FILES[key].label+' 失败：'+err.message,'error');
+      if(rethrow)throw err;
+      return false;
+    }
+  }
+  async function syncAll(){
+    if(state.preview||!state.token)return;
+    const failed=[];
+    for(const key of Object.keys(FILES)){
+      try{await saveDataset(key,true)}catch(err){failed.push(FILES[key].label);if(err&&err.code==='AUTH_EXPIRED'){state.token=null;showLoginError('登录已过期，请重新登录。',false);return}}
+    }
+    if(failed.length){setSync('同步失败',true);toast('未保存：'+failed.join('、')+'。请检查网络后重试。','error')}
+    else toast('所有资料已同步');
+  }
+
+  function buildNav(){
+    const desktop=document.getElementById('desktopNav'),mobile=document.getElementById('mobileNav');
+    desktop.innerHTML=NAV.map(([id,label,icon])=>`<button data-nav="${id}" onclick="switchView('${id}')"><svg class="icon"><use href="#${icon}"></use></svg>${label}</button>`).join('');
+    const mobileItems=NAV.slice(0,5);mobile.innerHTML=mobileItems.map(([id,label,icon])=>`<button data-nav="${id}" onclick="switchView('${id}')"><svg class="icon"><use href="#${icon}"></use></svg>${label}</button>`).join('');
+  }
+  function startApp(){buildNav();document.getElementById('reportDate').value=today();switchView('dashboard');if(timerTicker)clearInterval(timerTicker);timerTicker=setInterval(()=>{renderActiveTimers();renderDashboard()},1000);renderAll()}
+  function switchView(id){state.currentView=id;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.dataset.view===id));document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===id));document.getElementById('pageTitle').textContent=TITLES[id];document.getElementById('mobileTitle').textContent=TITLES[id];if(id!=='checkin')stopCamera();renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+  function openImportView(){switchView('import')}
+  function renderAll(){renderDashboard();renderStudents();renderActiveTimers();renderSchedules();renderLibrary();renderEmployees();renderReports();renderDataTools()}
+  function studentById(id){return state.data.students.find(s=>String(s.id).toUpperCase()===String(id).toUpperCase())}
+  function studentName(id){const s=studentById(id);return s?`${s.chineseName||''} ${s.englishName||''}`.trim():id}
+
+  function renderDashboard(){
+    const d=today();const dayRecords=state.data.attendance.filter(a=>isoDay(a.checkInAt)===d);const active=state.data.attendance.filter(a=>!a.checkOutAt);
+    const overdue=state.data.loans.filter(l=>!l.returnedAt&&l.dueDate&&l.dueDate<d);
+    document.getElementById('metricStudents').textContent=state.data.students.filter(s=>s.status!=='结业').length;
+    document.getElementById('metricAttendance').textContent=new Set(dayRecords.map(a=>a.studentId)).size;
+    document.getElementById('metricActive').textContent=active.length;document.getElementById('metricOverdue').textContent=overdue.length;
+    const box=document.getElementById('dashboardActive');box.innerHTML=active.length?`<div class="timer-list">${active.map(timerMarkup).join('')}</div>`:'<div class="empty">目前没有正在计时的学生</div>';
+  }
+  function subjectForAttendance(a){
+    const started=new Date(a.checkInAt),day=isoDay(a.checkInAt),now=a.checkOutAt?started:new Date();
+    const scheduled=state.data.schedules.filter(s=>s.studentId===a.studentId&&s.date===day&&s.status!=='已取消').map(s=>{const start=new Date(`${s.date}T${s.time||'00:00'}`),end=new Date(start.getTime()+(Number(s.duration)||60)*60000);return {row:s,start,end}});
+    const inProgress=scheduled.find(x=>now>=x.start&&now<x.end);
+    if(inProgress?.row.subject)return inProgress.row.subject;
+    const nearest=scheduled.sort((x,y)=>Math.abs(started-x.start)-Math.abs(started-y.start))[0];
+    if(nearest&&Math.abs(started-nearest.start)<=180*60000&&nearest.row.subject)return nearest.row.subject;
+    const subjects=studentById(a.studentId)?.subjects||[];
+    return subjects.length===1?subjects[0]:'未指定课程';
+  }
+  function timerMarkup(a){const mins=minutesBetween(a.checkInAt,new Date());const cls=mins<20?'green':mins<30?'yellow':'red';const sec=Math.max(0,Math.floor((Date.now()-new Date(a.checkInAt))/1000)),mm=String(Math.floor(sec/60)).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');return `<div class="timer-card"><div class="who"><strong>${esc(studentName(a.studentId))}</strong><span>${esc(a.studentId)} · 课程：${esc(subjectForAttendance(a))}</span></div><div class="timer ${cls}">${mm}:${ss}</div><div class="timer-actions"><button class="btn ghost small" data-action="adjust-check-in" data-id="${esc(a.id)}">调整时间</button><button class="btn secondary small" data-action="check-out" data-id="${esc(a.id)}">签退</button></div></div>`}
+
+  function renderStudents(){
+    const box=document.getElementById('studentGrid');if(!box)return;const q=(document.getElementById('studentSearch')?.value||'').toLowerCase(),status=document.getElementById('studentStatus')?.value||'';
+    const rows=state.data.students.filter(s=>{const hay=[s.id,s.chineseName,s.englishName,...(s.contacts||[]).flatMap(c=>[c.name,c.phone])].join(' ').toLowerCase();return(!q||hay.includes(q))&&(!status||s.status===status)});
+    box.innerHTML=rows.length?rows.map(s=>`<article class="student-card"><div class="student-top"><div class="avatar">${esc((s.chineseName||s.englishName||'?').slice(0,1))}</div><div class="student-name"><strong>${esc(s.chineseName)} <span>${esc(s.englishName)}</span></strong><span>${esc(s.id)} · ${esc(s.grade?'G'+s.grade:'未填年级')}</span></div><span class="tag green">${esc(s.status||'在读')}</span></div><div><span class="tag">${(s.subjects||[]).map(esc).join('</span><span class="tag">')||'未填科目'}</span></div><div class="card-actions"><button class="btn ghost small" data-action="show-qr" data-id="${esc(s.id)}">二维码</button><button class="btn ghost small" data-action="edit-student" data-id="${esc(s.id)}">编辑</button><button class="btn ghost small" data-action="delete-student" data-id="${esc(s.id)}">删除</button></div></article>`).join(''):'<div class="empty">没有找到学生</div>';
+  }
+
+  function modal(title,body,onSave,saveLabel='保存'){
+    const root=document.getElementById('modalRoot');root.innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><h2>${esc(title)}</h2><button class="btn ghost small" onclick="closeModal()">关闭</button></div><form id="modalForm"><div class="modal-body">${body}</div><div class="modal-foot"><button type="button" class="btn secondary" onclick="closeModal()">取消</button><button type="submit" class="btn">${esc(saveLabel)}</button></div></form></div></div>`;
+    document.getElementById('modalForm').onsubmit=e=>{e.preventDefault();onSave(new FormData(e.currentTarget))};
+  }
+  function closeModal(){document.getElementById('modalRoot').innerHTML=''}
+  function field(label,name,value='',type='text',full=false,attrs=''){return `<div class="field ${full?'full':''}"><label>${esc(label)}</label><input class="input" name="${name}" type="${type}" value="${esc(value)}" ${attrs}></div>`}
+  function selectField(label,name,options,value='',full=false){return `<div class="field ${full?'full':''}"><label>${esc(label)}</label><select class="select" name="${name}">${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`}
+  function openStudentModal(id=''){
+    const s=id?studentById(id):{id:'',chineseName:'',englishName:'',grade:'',className:'',subjects:[],status:'在读',enrollmentDate:'',notes:'',contacts:[{}]};if(!s)return;
+    const c1=s.contacts?.[0]||{},c2=s.contacts?.[1]||{};
+    const body=`<div class="form-grid">${field('Student ID *','id',s.id,'text',false,'required '+(id?'readonly':''))}${field('中文姓名 *','chineseName',s.chineseName,'text',false,'required')}${field('英文姓名','englishName',s.englishName)}${field('年级','grade',s.grade)}${field('班级','className',s.className)}${field('科目（逗号分隔）','subjects',(s.subjects||[]).join(', '))}${selectField('状态','status',['在读','暂停','结业'],s.status)}${field('入学日期','enrollmentDate',s.enrollmentDate,'date')}<div class="contact-block"><h4>主要联系人</h4><div class="form-grid">${field('姓名','c1name',c1.name)}${field('关系','c1relation',c1.relation)}${field('电话','c1phone',c1.phone,'tel')}${field('Email','c1email',c1.email,'email')}</div></div><div class="contact-block"><h4>第二联系人（可选）</h4><div class="form-grid">${field('姓名','c2name',c2.name)}${field('关系','c2relation',c2.relation)}${field('电话','c2phone',c2.phone,'tel')}${field('Email','c2email',c2.email,'email')}</div></div><div class="field full"><label>备注</label><textarea class="textarea" name="notes">${esc(s.notes||'')}</textarea></div></div>`;
+    modal(id?'编辑学生':'新增学生',body,fd=>{
+      const newId=String(fd.get('id')).trim().toUpperCase();if(!id&&studentById(newId)){toast('Student ID 已存在','error');return}
+      const contacts=[{name:fd.get('c1name'),relation:fd.get('c1relation'),phone:fd.get('c1phone'),email:fd.get('c1email')},{name:fd.get('c2name'),relation:fd.get('c2relation'),phone:fd.get('c2phone'),email:fd.get('c2email')}].filter(c=>c.name||c.phone||c.email);
+      const obj={id:newId,chineseName:fd.get('chineseName').trim(),englishName:fd.get('englishName').trim(),grade:fd.get('grade').trim(),className:fd.get('className').trim(),subjects:String(fd.get('subjects')).split(/[,，]/).map(x=>x.trim()).filter(Boolean),status:fd.get('status'),enrollmentDate:fd.get('enrollmentDate'),notes:fd.get('notes'),contacts};
+      if(id)state.data.students[state.data.students.findIndex(x=>x.id===id)]=obj;else state.data.students.push(obj);closeModal();scheduleSave('students');toast(id?'学生资料已更新':'学生已新增')
+    })
+  }
+  function deleteStudent(id){const s=studentById(id);modal('删除学生',`<p>确定删除 <strong>${esc(s?.chineseName||id)}</strong>（${esc(id)}）的学生资料吗？已有考勤不会自动删除。</p>`,()=>{state.data.students=state.data.students.filter(x=>x.id!==id);closeModal();scheduleSave('students');toast('学生资料已删除')},'确认删除')}
+  function showQr(id){
+    const s=studentById(id);modal('学生二维码',`<div class="qr-view"><canvas id="qrCanvas" width="260" height="260"></canvas><div class="id">${esc(id)}</div><strong>${esc(studentName(id))}</strong><p>二维码内容为 Student ID，可用于本系统签到。</p><button type="button" class="btn secondary" data-action="download-qr" data-id="${esc(id)}">下载 PNG</button></div>`,()=>closeModal(),'完成');setTimeout(()=>{if(window.QRCode)QRCode.toCanvas(document.getElementById('qrCanvas'),id,{width:260,margin:2,color:{dark:'#10241c',light:'#ffffff'}})},30)
+  }
+  function downloadQr(id){const c=document.getElementById('qrCanvas');const a=document.createElement('a');a.download=`${id}-QR.png`;a.href=c.toDataURL('image/png');a.click()}
+  </script>
+  <script>
+  function checkInByInput(){const el=document.getElementById('checkinId');const id=el.value.trim().toUpperCase();if(!id){toast('请输入 Student ID','error');return}checkIn(id);el.value=''}
+  function checkIn(id){
+    const s=studentById(id);if(!s){toast('找不到 Student ID：'+id,'error');return}
+    if(state.data.attendance.some(a=>a.studentId===s.id&&!a.checkOutAt)){toast(studentName(id)+' 已经签到','error');return}
+    state.data.attendance.unshift({id:uid(),studentId:s.id,checkInAt:new Date().toISOString(),checkOutAt:'',durationMin:null,method:state.cameraStream?'二维码':'手动'});scheduleSave('attendance');toast(studentName(id)+' 签到成功');
+  }
+  function localDateTimeValue(iso){const d=new Date(iso),offset=d.getTimezoneOffset()*60000;return new Date(d-offset).toISOString().slice(0,16)}
+  function adjustCheckInTime(recordId){
+    const a=state.data.attendance.find(x=>x.id===recordId);if(!a)return;
+    const body=`<div class="form-grid">${field('新的开始时间 *','checkInAt',localDateTimeValue(a.checkInAt),'datetime-local',true,`required max="${localDateTimeValue(new Date())}"`)}</div>`;
+    modal('调整开始时间',body,fd=>{const next=new Date(fd.get('checkInAt'));if(Number.isNaN(next.getTime())||next>new Date()){toast('开始时间不能晚于现在','error');return}a.checkInAt=next.toISOString();if(a.checkOutAt)a.durationMin=minutesBetween(a.checkInAt,a.checkOutAt);closeModal();scheduleSave('attendance');toast('开始时间已更新')})
+  }
+  function checkOut(recordId){const a=state.data.attendance.find(x=>x.id===recordId);if(!a)return;const now=new Date();a.checkOutAt=now.toISOString();a.durationMin=minutesBetween(a.checkInAt,now);scheduleSave('attendance');toast(studentName(a.studentId)+' 已签退 · '+formatDuration(a.durationMin))}
+  function renderActiveTimers(){const box=document.getElementById('activeTimers');if(!box)return;const active=state.data.attendance.filter(a=>!a.checkOutAt);box.innerHTML=active.length?active.map(timerMarkup).join(''):'<div class="empty">目前没有正在计时的学生</div>'}
+  async function toggleCamera(){if(state.cameraStream){stopCamera();return}if(!navigator.mediaDevices?.getUserMedia){toast('此浏览器不支持摄像头，或页面不是 HTTPS','error');return}try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});state.cameraStream=stream;const video=document.getElementById('cameraVideo');video.srcObject=stream;await video.play();document.getElementById('cameraBox').classList.remove('hidden');document.getElementById('cameraBtn').textContent='关闭摄像头';scanFrame()}catch(err){toast('无法打开摄像头：请检查浏览器权限','error')}}
+  function scanFrame(){if(!state.cameraStream)return;const v=document.getElementById('cameraVideo'),c=document.getElementById('cameraCanvas');if(v.readyState>=2&&window.jsQR){c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,c.width,c.height);const img=ctx.getImageData(0,0,c.width,c.height);const code=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});if(code?.data){const id=String(code.data).trim().toUpperCase();stopCamera();checkIn(id);return}}state.cameraFrame=requestAnimationFrame(scanFrame)}
+  function stopCamera(){if(state.cameraFrame)cancelAnimationFrame(state.cameraFrame);state.cameraFrame=null;if(state.cameraStream)state.cameraStream.getTracks().forEach(t=>t.stop());state.cameraStream=null;const box=document.getElementById('cameraBox');if(box)box.classList.add('hidden');const btn=document.getElementById('cameraBtn');if(btn)btn.textContent='打开扫码摄像头'}
+
+  function openScheduleModal(id=''){
+    const s=state.data.schedules.find(x=>x.id===id)||{date:today(),time:'16:00',duration:60,studentId:'',subject:'Math',teacher:'',room:'',status:'已安排'};
+    const students=state.data.students.map(x=>`<option value="${esc(x.id)}" ${x.id===s.studentId?'selected':''}>${esc(x.id+' · '+studentName(x.id))}</option>`).join('');
+    const body=`<div class="form-grid"><div class="field full"><label>学生 *</label><select class="select" name="studentId" required><option value="">请选择</option>${students}</select></div>${field('日期 *','date',s.date,'date',false,'required')}${field('开始时间 *','time',s.time,'time',false,'required')}${field('时长（分钟）','duration',s.duration,'number',false,'min="1"')}${field('科目 *','subject',s.subject,'text',false,'required')}${field('教师','teacher',s.teacher)}${field('教室','room',s.room)}${selectField('状态','status',['已安排','已完成','已取消'],s.status)}</div>`;
+    modal(id?'编辑排课':'新增排课',body,fd=>{const obj={id:id||uid(),studentId:fd.get('studentId'),date:fd.get('date'),time:fd.get('time'),duration:Number(fd.get('duration'))||60,subject:fd.get('subject'),teacher:fd.get('teacher'),room:fd.get('room'),status:fd.get('status')};if(id)state.data.schedules[state.data.schedules.findIndex(x=>x.id===id)]=obj;else state.data.schedules.push(obj);closeModal();scheduleSave('schedules');toast('排课已保存')})
+  }
+  function deleteSchedule(id){state.data.schedules=state.data.schedules.filter(x=>x.id!==id);scheduleSave('schedules');toast('排课已删除')}
+  function renderSchedules(){const box=document.getElementById('scheduleTable');if(!box)return;const rows=[...state.data.schedules].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));if(!rows.length){box.innerHTML='<div class="panel empty">还没有排课记录</div>';return}box.innerHTML=`<div class="table-wrap"><table class="responsive-table"><thead><tr><th>日期 / 时间</th><th>学生</th><th>课程</th><th>教师 / 教室</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="日期 / 时间"><strong>${esc(r.date)}</strong> ${esc(r.time)}<br><small>${esc(r.duration)} 分钟</small></td><td data-label="学生">${esc(studentName(r.studentId))}<br><small>${esc(r.studentId)}</small></td><td data-label="课程">${esc(r.subject)}</td><td data-label="教师 / 教室">${esc(r.teacher||'—')} / ${esc(r.room||'—')}</td><td data-label="状态"><span class="tag ${r.status==='已安排'?'green':''}">${esc(r.status)}</span></td><td data-label="操作"><button class="btn ghost small" data-action="edit-schedule" data-id="${esc(r.id)}">编辑</button><button class="btn ghost small" data-action="delete-schedule" data-id="${esc(r.id)}">删除</button></td></tr>`).join('')}</tbody></table></div>`}
+
+  function openBookModal(id=''){
+    const b=state.data.library.find(x=>x.id===id)||{code:'',title:'',author:'',category:'教材',quantity:1,notes:''};const body=`<div class="form-grid">${field('资料编号 *','code',b.code,'text',false,'required')}${field('书名 / 名称 *','title',b.title,'text',false,'required')}${field('作者 / 出版方','author',b.author)}${selectField('类别','category',['教材','练习册','读物','教具','其他'],b.category)}${field('数量','quantity',b.quantity,'number',false,'min="1"')}${field('备注','notes',b.notes,'text',true)}</div>`;
+    modal(id?'编辑资料':'新增资料',body,fd=>{const obj={id:id||uid(),code:String(fd.get('code')).trim(),title:fd.get('title'),author:fd.get('author'),category:fd.get('category'),quantity:Number(fd.get('quantity'))||1,notes:fd.get('notes')};if(id)state.data.library[state.data.library.findIndex(x=>x.id===id)]=obj;else state.data.library.push(obj);closeModal();scheduleSave('library');toast('图书资料已保存')})
+  }
+  function openLoanModal(){
+    const books=state.data.library.map(b=>`<option value="${esc(b.id)}">${esc(b.code+' · '+b.title)}</option>`).join(''),students=state.data.students.map(s=>`<option value="${esc(s.id)}">${esc(s.id+' · '+studentName(s.id))}</option>`).join('');const due=new Date();due.setDate(due.getDate()+14);const dueStr=due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0');
+    const body=`<div class="form-grid"><div class="field full"><label>资料 *</label><select class="select" name="bookId" required><option value="">请选择</option>${books}</select></div><div class="field full"><label>学生 *</label><select class="select" name="studentId" required><option value="">请选择</option>${students}</select></div>${field('借出日期','loanDate',today(),'date',false,'required')}${field('应还日期','dueDate',dueStr,'date',false,'required')}</div>`;
+    modal('办理借阅',body,fd=>{const book=state.data.library.find(b=>b.id===fd.get('bookId'));const active=state.data.loans.filter(l=>l.bookId===book?.id&&!l.returnedAt).length;if(!book||active>=book.quantity){toast('这项资料目前没有可借数量','error');return}state.data.loans.unshift({id:uid(),bookId:book.id,studentId:fd.get('studentId'),loanDate:fd.get('loanDate'),dueDate:fd.get('dueDate'),returnedAt:''});closeModal();scheduleSave('loans');toast('借阅记录已建立')})
+  }
+  function returnLoan(id){const l=state.data.loans.find(x=>x.id===id);if(!l)return;l.returnedAt=new Date().toISOString();scheduleSave('loans');toast('已登记归还')}
+  function deleteBook(id){const active=state.data.loans.some(l=>l.bookId===id&&!l.returnedAt);if(active){toast('仍有未归还记录，不能删除','error');return}state.data.library=state.data.library.filter(x=>x.id!==id);scheduleSave('library')}
+  function renderLibrary(){
+    const books=document.getElementById('bookList'),loans=document.getElementById('loanList');if(!books||!loans)return;
+    books.innerHTML=state.data.library.length?state.data.library.map(b=>{const out=state.data.loans.filter(l=>l.bookId===b.id&&!l.returnedAt).length;return `<div class="book"><div><strong>${esc(b.title)}</strong><br><small>${esc(b.code)} · ${esc(b.category)} · 可借 ${Math.max(0,b.quantity-out)}/${esc(b.quantity)}</small></div><div><button class="btn ghost small" data-action="edit-book" data-id="${esc(b.id)}">编辑</button><button class="btn ghost small" data-action="delete-book" data-id="${esc(b.id)}">删除</button></div></div>`}).join(''):'<div class="empty">还没有图书资料</div>';
+    const sorted=[...state.data.loans].sort((a,b)=>(!a.returnedAt)-(!b.returnedAt)||String(b.loanDate).localeCompare(String(a.loanDate)));loans.innerHTML=sorted.length?sorted.map(l=>{const b=state.data.library.find(x=>x.id===l.bookId);const overdue=!l.returnedAt&&l.dueDate<today();return `<div class="book"><div><strong>${esc(b?.title||'资料已删除')}</strong><br><small>${esc(studentName(l.studentId))} · ${esc(l.loanDate)} 借出 · ${l.returnedAt?'已归还':`应还 ${esc(l.dueDate)}`}</small>${overdue?'<br><span class="tag" style="background:var(--danger-soft);color:var(--danger)">已逾期</span>':''}</div>${l.returnedAt?'':`<button class="btn secondary small" data-action="return-loan" data-id="${esc(l.id)}">归还</button>`}</div>`}).join(''):'<div class="empty">还没有借阅记录</div>'
+  }
+
+  function openEmployeeModal(id=''){
+    const e=state.data.employees.find(x=>x.id===id)||{employeeId:'',name:'',role:'教师',phone:'',email:'',status:'在职'};const body=`<div class="form-grid">${field('员工编号 *','employeeId',e.employeeId,'text',false,'required')}${field('姓名 *','name',e.name,'text',false,'required')}${selectField('职务','role',['教师','助教','行政','主管','其他'],e.role)}${selectField('状态','status',['在职','休假','离职'],e.status)}${field('电话','phone',e.phone,'tel')}${field('Email','email',e.email,'email')}</div>`;
+    modal(id?'编辑员工':'新增员工',body,fd=>{const obj={id:id||uid(),employeeId:fd.get('employeeId'),name:fd.get('name'),role:fd.get('role'),status:fd.get('status'),phone:fd.get('phone'),email:fd.get('email')};if(id)state.data.employees[state.data.employees.findIndex(x=>x.id===id)]=obj;else state.data.employees.push(obj);closeModal();scheduleSave('employees');toast('员工资料已保存')})
+  }
+  function employeeClock(id){const e=state.data.employees.find(x=>x.id===id);if(!e)return;const active=state.data.timerecords.find(t=>t.employeeId===id&&!t.clockOut);if(active){active.clockOut=new Date().toISOString();active.durationMin=minutesBetween(active.clockIn,active.clockOut);toast(e.name+' 已下班')}else{state.data.timerecords.unshift({id:uid(),employeeId:id,clockIn:new Date().toISOString(),clockOut:'',durationMin:null});toast(e.name+' 已上班')}scheduleSave('timerecords')}
+  function deleteEmployee(id){if(state.data.timerecords.some(t=>t.employeeId===id&&!t.clockOut)){toast('员工仍在打卡中，不能删除','error');return}state.data.employees=state.data.employees.filter(x=>x.id!==id);scheduleSave('employees')}
+  function renderEmployees(){const box=document.getElementById('employeeTable');if(!box)return;if(!state.data.employees.length){box.innerHTML='<div class="panel empty">还没有员工资料</div>';return}box.innerHTML=`<div class="table-wrap"><table class="responsive-table"><thead><tr><th>员工</th><th>职务</th><th>联系方式</th><th>今日打卡</th><th>操作</th></tr></thead><tbody>${state.data.employees.map(e=>{const active=state.data.timerecords.find(t=>t.employeeId===e.id&&!t.clockOut),day=state.data.timerecords.filter(t=>t.employeeId===e.id&&isoDay(t.clockIn)===today());return `<tr><td data-label="员工"><strong>${esc(e.name)}</strong><br><small>${esc(e.employeeId)} · ${esc(e.status)}</small></td><td data-label="职务">${esc(e.role)}</td><td data-label="联系方式">${esc(e.phone||e.email||'—')}</td><td data-label="今日打卡">${active?`上班中 · ${localDate(active.clockIn)}`:(day.length?'已完成':'未打卡')}</td><td data-label="操作"><button class="btn ${active?'secondary':''} small" data-action="employee-clock" data-id="${esc(e.id)}">${active?'下班':'上班'}</button><button class="btn ghost small" data-action="edit-employee" data-id="${esc(e.id)}">编辑</button><button class="btn ghost small" data-action="delete-employee" data-id="${esc(e.id)}">删除</button></td></tr>`}).join('')}</tbody></table></div>`}
+
+  function isoDay(iso){if(!iso)return '';const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function renderReports(){const date=document.getElementById('reportDate')?.value||today(),records=state.data.attendance.filter(a=>isoDay(a.checkInAt)===date);const box=document.getElementById('reportAttendance'),abs=document.getElementById('absentList');if(!box||!abs)return;
+    box.innerHTML=records.length?`<div class="table-wrap"><table class="responsive-table"><thead><tr><th>学生</th><th>签到</th><th>签退 / 时长</th></tr></thead><tbody>${records.map(a=>`<tr><td data-label="学生">${esc(studentName(a.studentId))}<br><small>${esc(a.studentId)}</small></td><td data-label="签到">${new Date(a.checkInAt).toLocaleTimeString(localeCode(),{hour:'2-digit',minute:'2-digit'})}</td><td data-label="签退 / 时长">${a.checkOutAt?`${new Date(a.checkOutAt).toLocaleTimeString(localeCode(),{hour:'2-digit',minute:'2-digit'})} · ${formatDuration(a.durationMin??minutesBetween(a.checkInAt,a.checkOutAt))}`:'进行中'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">当天没有签到记录</div>';
+    const scheduled=[...new Set(state.data.schedules.filter(s=>s.date===date&&s.status!=='已取消').map(s=>s.studentId))],present=new Set(records.map(r=>r.studentId)),missing=scheduled.filter(id=>!present.has(id));abs.innerHTML=missing.length?missing.map(id=>`<div class="absent"><strong>${esc(studentName(id))}</strong><span>${esc(id)}</span></div>`).join(''):'<div class="empty">当天没有应到未到学生</div>'
+  }
+
+  function exportRows(key){
+    if(key==='students')return state.data.students.map(s=>({...s,subjects:(s.subjects||[]).join(', '),contacts:JSON.stringify(s.contacts||[])}));
+    return state.data[key].map(x=>({...x}));
+  }
+  function normalizeRows(key,rows){
+    return rows.map(r=>{const out={...r};if(key==='students'){out.id=String(out.id||out['Student ID']||'').trim().toUpperCase();out.subjects=Array.isArray(out.subjects)?out.subjects:String(out.subjects||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);if(typeof out.contacts==='string'){try{out.contacts=JSON.parse(out.contacts)}catch(e){out.contacts=[]}}if(!Array.isArray(out.contacts))out.contacts=[];out.status=out.status||'在读'};['quantity','duration','durationMin'].forEach(k=>{if(out[k]!==undefined&&out[k]!=='')out[k]=Number(out[k])});return out}).filter(r=>key!=='students'||r.id)
+  }
+  function requireXlsx(){if(!window.XLSX){toast('Excel 组件尚未载入，请稍后再试','error');return false}return true}
+  function exportExcel(){if(!requireXlsx())return;const wb=XLSX.utils.book_new();Object.entries(FILES).forEach(([key,def])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(exportRows(key)),def.sheet));XLSX.writeFile(wb,`学习中心备份-${today()}.xlsx`);toast('Excel 已导出')}
+  function exportCsv(key){if(!requireXlsx())return;const ws=XLSX.utils.json_to_sheet(exportRows(key)),csv=XLSX.utils.sheet_to_csv(ws),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${FILES[key].file.replace('.json','')}-${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+  function confirmImport(title,summary,apply){modal(title,`<p>${summary}</p><p style="color:var(--danger)">导入会覆盖对应资料表。请确认文件内容正确。</p>`,()=>{apply();closeModal();toast('资料已导入并等待同步')},'确认导入')}
+  async function importExcelFile(file){if(!requireXlsx())return;const data=await file.arrayBuffer(),wb=XLSX.read(data),found={};Object.entries(FILES).forEach(([key,def])=>{const sheet=wb.Sheets[def.sheet]||wb.Sheets[def.label];if(sheet)found[key]=normalizeRows(key,XLSX.utils.sheet_to_json(sheet,{defval:''}))});const keys=Object.keys(found);if(!keys.length){toast('找不到可识别的资料表','error');return}confirmImport('导入 Excel',keys.map(k=>`${FILES[k].label}：${found[k].length} 条`).join('<br>'),()=>{keys.forEach(k=>{state.data[k]=found[k];scheduleSave(k)})})}
+  async function importCsvFile(file,key){if(!requireXlsx())return;const data=await file.arrayBuffer(),wb=XLSX.read(data,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=normalizeRows(key,XLSX.utils.sheet_to_json(sheet,{defval:''}));confirmImport('导入 '+FILES[key].label,`将导入 ${rows.length} 条记录。`,()=>{state.data[key]=rows;scheduleSave(key)})}
+  function renderDataTools(){const box=document.getElementById('datasetRows'),sel=document.getElementById('csvDataset');if(!box||!sel)return;box.innerHTML=Object.entries(FILES).map(([k,d])=>`<div class="data-row"><strong>${esc(d.label)}</strong><span>${state.data[k].length} 条</span><button class="btn secondary small" onclick="exportCsv('${k}')">导出 CSV</button></div>`).join('');if(!sel.options.length)sel.innerHTML=Object.entries(FILES).map(([k,d])=>`<option value="${k}">${esc(d.label)}</option>`).join('')}
+
+  function handleDataAction(event){
+    const control=event.target.closest('[data-action]');if(!control)return;
+    const id=control.dataset.id||'';
+    const handlers={
+      'check-out':checkOut,'adjust-check-in':adjustCheckInTime,'show-qr':showQr,'edit-student':openStudentModal,'delete-student':deleteStudent,
+      'download-qr':downloadQr,'edit-schedule':openScheduleModal,'delete-schedule':deleteSchedule,
+      'edit-book':openBookModal,'delete-book':deleteBook,'return-loan':returnLoan,
+      'employee-clock':employeeClock,'edit-employee':openEmployeeModal,'delete-employee':deleteEmployee
+    };
+    const handler=handlers[control.dataset.action];if(handler)handler(id);
+  }
+
+  function showFatalError(reason){
+    const message=reason&&reason.message?reason.message:String(reason||'未知错误');
+    console.error('Application error',reason);
+    if(timerTicker){clearInterval(timerTicker);timerTicker=null}
+    showLoginError('应用遇到错误，但页面仍可恢复：'+message,!!state.token);
+  }
+  window.addEventListener('error',event=>{if(state.connecting||!document.getElementById('app').classList.contains('hidden'))showFatalError(event.error||event.message)});
+  window.addEventListener('unhandledrejection',event=>{event.preventDefault();showFatalError(event.reason)});
+
+  document.addEventListener('DOMContentLoaded',async()=>{
+    document.addEventListener('click',handleDataAction);
+    ['languageSelect','mobileLanguageSelect'].forEach(id=>document.getElementById(id).addEventListener('change',event=>setAppLanguage(event.target.value)));
+    translateNode(document.body);languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+    document.getElementById('previewBtn').onclick=startPreview;document.getElementById('tryAppBtn').onclick=startPreview;document.getElementById('logoutBtn').onclick=()=>state.preview?exitPreview():logout();document.getElementById('syncBtn').onclick=syncAll;document.getElementById('retryBtn').onclick=()=>state.token&&connectWithToken(state.token);
+    document.getElementById('studentSearch').addEventListener('input',renderStudents);document.getElementById('studentStatus').addEventListener('change',renderStudents);document.getElementById('checkinId').addEventListener('keydown',e=>{if(e.key==='Enter')checkInByInput()});document.getElementById('reportDate').addEventListener('change',renderReports);
+    document.getElementById('excelInput').addEventListener('change',e=>{if(e.target.files[0])importExcelFile(e.target.files[0]);e.target.value=''});document.getElementById('csvInput').addEventListener('change',e=>{if(e.target.files[0])importCsvFile(e.target.files[0],document.getElementById('csvDataset').value);e.target.value=''});
+    prepareOAuthLogin();
+    if(isPlaceholder()){showOnly('setupScreen');return}
+    showOnly('loginScreen');
+  });
+  window.addEventListener('beforeunload',stopCamera);
+  </script>
+</body>
+</html>
